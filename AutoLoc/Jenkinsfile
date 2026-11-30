@@ -1,15 +1,17 @@
+
 pipeline {
     agent any
 
     options {
-        skipDefaultCheckout(true)   // évite le double checkout
+        skipDefaultCheckout(true)
     }
 
     environment {
-        DOCKER_IMAGE = 'selimbenabdelkader/autoloc'   // ← namespace Docker Hub, pas l'ID du credential
+        DOCKER_IMAGE = 'selimbenabdelkader/autoloc'
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -33,7 +35,8 @@ pipeline {
             }
             post {
                 always {
-                    junit allowEmptyResults: true, testResults: 'AutoLoc/target/surefire-reports/*.xml'
+                    junit allowEmptyResults: true,
+                          testResults: 'AutoLoc/target/surefire-reports/*.xml'
                 }
             }
         }
@@ -41,7 +44,11 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('AutoLoc') {
-                    sh 'docker build -t $DOCKER_IMAGE:$BUILD_NUMBER -t $DOCKER_IMAGE:latest .'
+                    sh '''
+                        docker build \
+                        -t $DOCKER_IMAGE:$BUILD_NUMBER \
+                        -t $DOCKER_IMAGE:latest .
+                    '''
                 }
             }
         }
@@ -56,7 +63,9 @@ pipeline {
                     )
                 ]) {
                     sh '''
-                        echo "$DOCKER_PASSWORD" | docker login -u selimbenabdelkader --password-stdin
+                        echo "$DOCKER_PASSWORD" | docker login \
+                        -u "$DOCKER_USER" --password-stdin
+
                         docker push $DOCKER_IMAGE:$BUILD_NUMBER
                         docker push $DOCKER_IMAGE:latest
                     '''
@@ -64,14 +73,18 @@ pipeline {
             }
             post {
                 always {
-                    sh 'docker logout || true'   // se déconnecte même si le push échoue
+                    sh 'docker logout || true'
                 }
             }
         }
     }
 
     post {
-        success { echo 'Pipeline CI/CD termine avec succes !' }
-        failure { echo 'Pipeline CI/CD echoue' }
+        success {
+            echo 'Pipeline CI/CD termine avec succes !'
+        }
+        failure {
+            echo 'Pipeline CI/CD echoue'
+        }
     }
 }
