@@ -3,22 +3,20 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = 'TON_USERNAME_DOCKERHUB/autoloc'
+        DOCKER_IMAGE = 'dockerhub-credentials/autoloc'
     }
 
     stages {
-
         stage('Checkout') {
             steps {
-                echo 'Recuperation du projet depuis Git'
                 checkout scm
+                echo 'Checkout termine'
             }
         }
 
         stage('Build') {
             steps {
                 dir('AutoLoc') {
-                    echo 'Compilation du projet Spring Boot'
                     sh './mvnw clean package -DskipTests'
                 }
             }
@@ -27,7 +25,6 @@ pipeline {
         stage('Tests') {
             steps {
                 dir('AutoLoc') {
-                    echo 'Execution des tests'
                     sh './mvnw test'
                 }
             }
@@ -36,7 +33,6 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('AutoLoc') {
-                    echo 'Construction de l image Docker'
                     sh 'docker build -t $DOCKER_IMAGE:$BUILD_NUMBER .'
                     sh 'docker tag $DOCKER_IMAGE:$BUILD_NUMBER $DOCKER_IMAGE:latest'
                 }
@@ -68,7 +64,7 @@ pipeline {
             echo 'Pipeline CI/CD termine avec succes !'
         }
         failure {
-            echo 'Echec du pipeline CI/CD'
+            echo 'Pipeline CI/CD echoue'
         }
     }
 }
